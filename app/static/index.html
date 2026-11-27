@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>立人微教 · 自动答题工作台</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<style>
+:root{
+  --ink:#181b21; --sub:#6b7280; --faint:#9aa1ac;
+  --line:#e7e9ee; --line2:#f1f3f6; --bg:#f6f7f9; --card:#fff;
+  --brand:#3b6ef6; --brand-dk:#2b56d4; --brand-soft:#eef3ff;
+  --ok:#0f7b3f; --ok-soft:#e8f6ee;
+  --warn:#a8630a; --warn-soft:#fdf4e6;
+  --err:#c22f2f; --err-soft:#fdeceb;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  --shadow-lg:0 8px 24px rgba(16,24,40,.10),0 2px 6px rgba(16,24,40,.06);
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+
+/* ---------- 顶栏 ---------- */
+header{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);padding:0 22px;height:58px;
+  display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:9px;font-weight:650;font-size:15px;letter-spacing:.2px}
+.logo .dot{width:9px;height:9px;border-radius:50%;background:var(--brand);
+  box-shadow:0 0 0 4px var(--brand-soft)}
+header .sp{flex:1}
+.hgroup{display:flex;align-items:center;gap:8px}
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;
+  border-radius:20px;font-size:12.5px;font-weight:500;border:1px solid transparent}
+.status-pill .d{width:7px;height:7px;border-radius:50%}
+.status-pill.on{background:var(--ok-soft);color:var(--ok);border-color:#cdebd9}
+.status-pill.on .d{background:var(--ok);box-shadow:0 0 0 3px #d5f0e0}
+.status-pill.off{background:#f3f4f6;color:var(--sub);border-color:var(--line)}
+.status-pill.off .d{background:var(--faint)}
+
+/* ---------- 布局 ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:22px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 17px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand);opacity:.85}
+.kpi.ok::before{background:var(--ok)} .kpi.warn::before{background:var(--warn)}
+.kpi .lb{color:var(--sub);font-size:12.5px;margin-bottom:2px}
+.kpi .v{font-size:25px;font-weight:680;letter-spacing:-.6px;line-height:1.25}
+.kpi .hint{font-size:11.5px;color:var(--faint);margin-top:1px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:17px 19px;box-shadow:var(--shadow);margin-bottom:14px}
+.card:last-child{margin-bottom:0}
+.card>h3{margin:0 0 12px;font-size:14.5px;font-weight:640;
+  display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card>h3 .sub{font-weight:400;color:var(--sub);font-size:12.5px}
+
+/* ---------- 控件 ---------- */
+button{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);
+  border-radius:8px;padding:6px 13px;cursor:pointer;transition:.14s;white-space:nowrap}
+button:hover:not(:disabled){border-color:#cfd4dd;background:#fbfcfd}
+button:active:not(:disabled){transform:translateY(.5px)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:540}
+button.primary:hover:not(:disabled){background:var(--brand-dk);border-color:var(--brand-dk)}
+button.ghost{background:transparent}
+button.danger{color:var(--err);border-color:#f0d0cf}
+button.danger:hover:not(:disabled){background:var(--err-soft)}
+button.sm{padding:3px 9px;font-size:12.3px;border-radius:7px}
+button.lg{padding:10px 22px;font-size:14.5px;border-radius:10px;font-weight:560}
+
+input,select,textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;
+  padding:7px 10px;background:#fff;width:100%;color:var(--ink);transition:.14s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);
+  box-shadow:0 0 0 3px var(--brand-soft)}
+input::placeholder{color:#b3b9c3}
+label{display:block;font-size:12.5px;color:var(--sub);font-weight:500}
+label>input,label>select,label>textarea{margin-top:5px;font-weight:400;color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:13px}
+
+/* ---------- 表格 ---------- */
+.tblwrap{overflow-x:auto;margin:0 -19px -17px;padding:0 19px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line2);vertical-align:middle}
+th{color:var(--sub);font-weight:530;font-size:12.3px;background:#fbfcfd;
+  position:sticky;top:0;white-space:nowrap}
+tbody tr:hover{background:#fcfdfe}
+tr:last-child td{border-bottom:0}
+td.acts{white-space:nowrap}
+td.acts button{margin-right:4px}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.3px}
+
+/* ---------- 标签 ---------- */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;
+  font-size:11.5px;font-weight:500;background:#f2f4f7;color:var(--sub);white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.err{background:var(--err-soft);color:var(--err)}
+.tag.blue{background:var(--brand-soft);color:var(--brand)}
+.tag.plain{background:#f7f8fa;color:var(--faint);border:1px solid var(--line)}
+
+/* ---------- Tabs ---------- */
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:#eceff4;padding:4px;
+  border-radius:11px;width:fit-content;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:transparent;border-radius:8px;padding:7px 16px;
+  font-size:13.2px;color:var(--sub);font-weight:520}
+.tabs button:hover:not(.on){background:rgba(255,255,255,.6);color:var(--ink)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow);font-weight:600}
+
+/* ---------- 日志 ---------- */
+#log{height:300px;overflow:auto;background:#14171d;color:#c8ced8;border-radius:10px;
+  padding:11px 14px;font:12.2px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace}
+#log div{padding:1px 0;white-space:pre-wrap;word-break:break-word}
+#log .t{color:#5b6270}
+#log .ev{color:#8b95a6}
+#log .warn{color:#e0a33e}
+#log .error{color:#f2716c}
+#log .ok{color:#57c98a}
+#log .empty{color:#4d535e;font-style:italic}
+
+/* ---------- 弹窗 ---------- */
+.modal{position:fixed;inset:0;background:rgba(16,20,28,.5);display:none;
+  align-items:center;justify-content:center;z-index:100;padding:20px;backdrop-filter:blur(2px)}
+.modal.show{display:flex;animation:fade .16s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal .box{background:#fff;border-radius:16px;padding:22px;max-width:540px;width:100%;
+  max-height:88vh;overflow:auto;box-shadow:var(--shadow-lg);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.97);opacity:.6}to{transform:scale(1);opacity:1}}
+.modal img{width:100%;border-radius:10px;border:1px solid var(--line);background:#fafbfc}
+
+/* ---------- 提示条 ---------- */
+.toast{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast .t{background:#1c2029;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;
+  box-shadow:var(--shadow-lg);animation:slide .2s ease;max-width:380px}
+.toast .t.ok{background:#12693f} .toast .t.err{background:#a82a2a}
+@keyframes slide{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+.note{padding:10px 13px;border-radius:9px;font-size:12.8px;line-height:1.75}
+.note.info{background:var(--brand-soft);color:#2c4b9e}
+.note.warn{background:var(--warn-soft);color:#7d4b07}
+.note.ok{background:var(--ok-soft);color:#0b5c30}
+.hide{display:none!important}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:6px;border-radius:6px;background:#eef1f5;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--brand);transition:width .4s}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="dot"></span>立人微教 · 自动答题</div>
+  <span class="sp"></span>
+  <span id="schedPill" class="status-pill off"><span class="d"></span><span id="schedText">调度器</span></span>
+  <span id="llmPill" class="status-pill off"><span class="d"></span><span id="llmText">大模型</span></span>
+  <div class="hgroup">
+    <button class="primary" id="btnScanNew">添加账号</button>
+    <button id="btnRunAll">巡检一轮</button>
+    <button id="btnSchedToggle" data-on="0">启动常驻</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid kpis">
+    <div class="kpi"><div class="lb">托管账号</div><div class="v" id="sAcc">–</div><div class="hint" id="sAccHint"></div></div>
+    <div class="kpi ok"><div class="lb">累计提交成功</div><div class="v" id="sSubOk">–</div><div class="hint" id="sSubHint"></div></div>
+    <div class="kpi"><div class="lb">答案题库</div><div class="v" id="sBank">–</div><div class="hint" id="sBankHint"></div></div>
+    <div class="kpi warn"><div class="lb">待补答案</div><div class="v" id="sPend">–</div><div class="hint">缺答案的表单会跳过</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="on" data-tab="acc">账号</button>
+    <button data-tab="forms">表单</button>
+    <button data-tab="subs">提交记录</button>
+    <button data-tab="bank">题库</button>
+    <button data-tab="llm">大模型</button>
+    <button data-tab="set">设置</button>
+  </div>
+
+  <!-- ========== 账号 ========== -->
+  <div id="tab-acc">
+    <div class="card" style="border-color:#d6e2ff;background:linear-gradient(135deg,#f7faff,#fff 60%)">
+      <h3>扫码加账号 <span class="tag blue">扫一次，永久托管</span></h3>
+      <div class="row" style="margin-bottom:11px">
+        <button class="primary lg" id="btnScanNew2">添加账号</button>
+        <span class="muted" style="font-size:12.8px">弹出二维码 → 手机微信扫 → 自动读姓名 → 建档 → 立刻开刷</span>
+      </div>
+      <div class="note info">
+        登录态写进独立浏览器 profile，<b>之后不用再扫</b>，常驻调度器每轮自动检查新作业。<br>
+        同一台微信重复扫会登进同一个号 —— 换人刷要换微信。
+      </div>
+      <div class="row" style="margin-top:12px">
+        <input id="newName" placeholder="或手工登记姓名" style="flex:1;min-width:180px">
+        <button id="btnAddAcc">手工添加</button>
+        <button id="btnImport">导入旧档案</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>账号列表 <span class="sub" id="accCount"></span></h3>
+      <div class="tblwrap"><table><thead><tr>
+        <th>姓名</th><th>状态</th><th>进度</th><th>最近巡检</th><th style="width:230px">操作</th>
+      </tr></thead><tbody id="accBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ========== 表单 ========== -->
+  <div id="tab-forms" class="hide">
+    <div class="card" id="pendingCard">
+      <h3>⚠️ 缺答案的表单 <span class="sub">遇到会跳过，不会乱填</span></h3>
+      <div id="pendingBody"></div>
+    </div>
+    <div class="card">
+      <h3>全部表单 <span class="sub" id="formCount"></span></h3>
+      <div class="tblwrap"><table><thead><tr>
+        <th style="width:70px">ID</th><th>标题</th><th style="width:90px">类型</th>
+        <th style="width:64px">题量</th><th style="width:150px">答案</th><th style="width:96px">操作</th>
+      </tr></thead><tbody id="formBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ========== 提交记录 ========== -->
+  <div id="tab-subs" class="hide">
+    <div class="card">
+      <h3>提交记录 <span class="sub" id="subCount"></span>
+        <button class="sm" onclick="download('/api/export/submissions')">导出 JSON</button>
+      </h3>
+      <div class="row" style="margin-bottom:12px">
+        <input id="subKw" placeholder="筛账号或表单 ID…" style="flex:1;min-width:200px;max-width:300px">
+        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;margin:0;white-space:nowrap">
+          <input type="checkbox" id="subLatest" checked style="width:auto;margin:0"> 只看最终结果
+        </label>
+        <select id="subStatus" style="width:140px">
+          <option value="">全部结果</option>
+          <option value="submitted">submitted</option>
+          <option value="already">already</option>
+          <option value="failed">failed</option>
+          <option value="fill_failed">fill_failed</option>
+          <option value="not_found">not_found</option>
+        </select>
+      </div>
+      <div class="tblwrap"><table><thead><tr>
+        <th style="width:150px">时间</th><th style="width:90px">账号</th><th style="width:80px">表单</th>
+        <th style="width:110px">结果</th><th style="width:70px">数据</th><th>变体</th>
+      </tr></thead><tbody id="subBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ========== 题库 ========== -->
+  <div id="tab-bank" class="hide">
+    <div class="card">
+      <h3>答案题库 <span class="sub">同一题只算一次，跨账号跨学期复用</span>
+        <button class="sm" onclick="download('/api/export/bank')">导出 JSON</button>
+      </h3>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr));margin-bottom:15px">
+        <div><div class="lb muted" style="font-size:12px">总题数</div><div style="font-size:21px;font-weight:670" id="bTotal">–</div></div>
+        <div><div class="muted" style="font-size:12px">单选</div><div style="font-size:21px;font-weight:670" id="bSingle">–</div></div>
+        <div><div class="muted" style="font-size:12px">多选</div><div style="font-size:21px;font-weight:670" id="bMulti">–</div></div>
+        <div><div class="muted" style="font-size:12px">填空</div><div style="font-size:21px;font-weight:670" id="bBlank">–</div></div>
+        <div><div class="muted" style="font-size:12px">判断</div><div style="font-size:21px;font-weight:670" id="bJudge">–</div></div>
+        <div><div class="muted" style="font-size:12px">简答</div><div style="font-size:21px;font-weight:670" id="bShort">–</div></div>
+        <div><div class="muted" style="font-size:12px">论述</div><div style="font-size:21px;font-weight:670" id="bEssay">–</div></div>
+      </div>
+      <div class="row">
+        <input id="bankKw" placeholder="搜题干关键词…" style="flex:1;min-width:200px">
+        <select id="bankKind" style="width:130px">
+          <option value="">全部题型</option>
+          <option value="single">单选</option><option value="multi">多选</option>
+          <option value="blank">填空</option><option value="judge">判断</option>
+          <option value="short">简答</option><option value="essay">论述</option>
+        </select>
+        <button class="primary" id="btnBankSearch">搜索</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tblwrap"><table><thead><tr>
+        <th style="width:64px">题型</th><th>题干</th><th style="width:230px">答案</th>
+        <th style="width:56px">复用</th><th style="width:80px">操作</th>
+      </tr></thead><tbody id="bankBody"></tbody></table></div>
+    </div>
+
+    <div class="card hide" id="poolAlert" style="border-color:#ffc9c9;background:#fff5f5">
+      <h3 style="color:#c22f2f">⚠️ 主观题套数不足 <span class="sub">账号比答案多，会有多人拿到同一段文字</span></h3>
+      <div id="poolAlertBody" style="font-size:13px;line-height:1.9"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="btnRebalance">按账号数补齐</button>
+        <span class="muted" id="rebalanceMsg"></span>
+      </div>
+    </div>
+
+<div class="card" style="border-color:#e0d6f5;background:linear-gradient(180deg,#faf8ff,#fff)">
+      <h3>主观题答案池 <span class="sub">自由发挥题必须一题多套，否则账号之间会雷同</span></h3>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:14px">
+        <div><div class="muted" style="font-size:12px">主观题</div><div style="font-size:20px;font-weight:670" id="pQ">–</div></div>
+        <div><div class="muted" style="font-size:12px">答案总条数</div><div style="font-size:20px;font-weight:670" id="pA">–</div></div>
+        <div><div class="muted" style="font-size:12px">已有多套</div><div style="font-size:20px;font-weight:670" id="pV">–</div></div>
+        <div><div class="muted" style="font-size:12px">平均每套</div><div style="font-size:20px;font-weight:670" id="pAvg">–</div></div>
+        <div><div class="muted" style="font-size:12px">相似度阈值</div><div style="font-size:20px;font-weight:670" id="pTh">–</div></div>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <input id="poolKw" placeholder="搜题干…" style="flex:1;min-width:180px">
+        <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;margin:0;white-space:nowrap">
+          <input type="checkbox" id="poolWeak" style="width:auto;margin:0"> 只看不足 3 套
+        </label>
+        <button class="primary" id="btnPoolSearch">查询</button>
+        <button id="btnPoolFill">补足答案池</button>
+      </div>
+      <div class="tblwrap"><table><thead><tr>
+        <th>题干</th><th style="width:80px">套数</th><th style="width:200px">操作</th>
+      </tr></thead><tbody id="poolBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <div class="modal" id="poolModal"><div class="box" style="max-width:660px">
+    <h3 style="margin:0 0 10px" id="poolTitle">答案池</h3>
+    <div id="poolDetail"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="btnPoolAdd">新增一条</button>
+      <button id="btnPoolCheck">查重</button>
+      <button id="btnPoolClose">关闭</button>
+      <span id="poolMsg" class="muted"></span>
+    </div>
+  </div></div>
+
+  <!-- ========== 大模型 ========== -->
+  <div id="tab-llm" class="hide">
+    <div class="card" style="border-color:#d6e2ff">
+      <h3>大模型接入 <span class="tag" id="llmBadge">未配置</span></h3>
+      <div class="note info" style="margin-bottom:14px">
+        支持任意 OpenAI 兼容接口。填地址和模型名后先点 <b>测试连接</b>，通了再保存。
+      </div>
+      <div class="fields">
+        <label>接口地址
+          <input id="set_llm_base" placeholder="https://api.siliconflow.cn/v1" autocomplete="off">
+        </label>
+        <label>模型名
+          <span style="display:flex;gap:6px">
+            <input id="set_llm_model" placeholder="deepseek-ai/DeepSeek-V3" autocomplete="off">
+            <button class="sm" id="btnFetchModels" title="从接口拉取可用模型列表" style="flex:none">拉取</button>
+          </span>
+        </label>
+        <label>API Key
+          <span style="display:flex;gap:6px">
+            <input id="set_llm_key" type="password" placeholder="sk-..." autocomplete="off" style="flex:1">
+            <button class="sm" id="btnToggleKey" title="显示/隐藏" style="flex:none">👁</button>
+          </span>
+        </label>
+        <label>单题超时（秒）<input id="set_llm_timeout_sec" type="number" min="10" max="600"></label>
+        <label>失败重试<input id="set_llm_retries" type="number" min="0" max="5"></label>
+        <label>题库复用
+          <select id="set_llm_use_bank"><option value="true">开启（省钱）</option><option value="false">关闭（每题都问）</option></select>
+        </label>
+        <label>并发数
+          <input id="set_llm_concurrency" type="number" min="1" max="10" title="同时问几道题。5 大约比串行快 4 倍，限流严格时调成 1">
+        </label>
+      </div>
+      <div id="modelList" class="row hide" style="margin-top:11px"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="btnTestLLM">测试连接</button>
+        <button id="btnSaveLLM">保存配置</button>
+        <span id="llmTestMsg" class="muted"></span>
+      </div>
+      <div class="note warn" style="margin-top:14px">
+        常见填法：DeepSeek <span class="mono">https://api.deepseek.com/v1</span> ·
+        通义 <span class="mono">https://dashscope.aliyuncs.com/compatible-mode/v1</span> ·
+        硅基流动 <span class="mono">https://api.siliconflow.cn/v1</span> ·
+        本地 Ollama <span class="mono">http://127.0.0.1:11434/v1</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>试答一道题 <span class="sub">先看效果，再决定要不要批量跑</span></h3>
+      <label style="margin-bottom:10px">题干
+        <input id="tryQ" placeholder="留空则从题库随机抽一道单选题">
+      </label>
+      <div class="row">
+        <select id="tryKind" style="width:130px">
+          <option value="">自动判断</option>
+          <option value="single">单选</option><option value="multi">多选</option>
+          <option value="blank">填空</option><option value="judge">判断</option>
+          <option value="short">简答</option><option value="essay">论述</option>
+        </select>
+        <button class="primary" id="btnTryLLM">试答</button>
+        <span id="tryMsg" class="muted"></span>
+      </div>
+      <div id="tryOut" class="hide" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>批量生成 <span class="sub">给缺答案的表单一次跑完</span></h3>
+      <div class="row">
+        <button class="primary" id="btnGenBatch">生成全部缺答案表单</button>
+        <span id="genMsg" class="muted"></span>
+      </div>
+      <div id="genLog" style="margin-top:11px"></div>
+    </div>
+
+    <div class="card">
+      <h3>用量统计 <span class="sub">题库省了多少次调用</span></h3>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin-bottom:13px">
+        <div><div class="muted" style="font-size:12px">题库命中</div><div style="font-size:20px;font-weight:670" id="uReused">–</div></div>
+        <div><div class="muted" style="font-size:12px">新生成</div><div style="font-size:20px;font-weight:670" id="uGen">–</div></div>
+        <div><div class="muted" style="font-size:12px">命中率</div><div style="font-size:20px;font-weight:670" id="uRate">–</div></div>
+        <div><div class="muted" style="font-size:12px">失败</div><div style="font-size:20px;font-weight:670" id="uFail">–</div></div>
+      </div>
+      <div class="bar"><i id="uBar" style="width:0"></i></div>
+    </div>
+  </div>
+
+  <!-- ========== 设置 ========== -->
+  <div id="tab-set" class="hide">
+    <div class="card">
+      <h3>运行参数</h3>
+      <div class="fields">
+        <label>巡检间隔（分钟）<input id="set_scan_interval_min" type="number" min="2" max="1440"></label>
+        <label>每轮最多处理<input id="set_max_forms_per_run" type="number" min="1" max="200"></label>
+        <label>提交后回查次数<input id="set_verify_tries" type="number" min="1" max="10"></label>
+        <label>后台无头运行
+          <select id="set_headless"><option value="true">是（看不见浏览器）</option><option value="false">否（看得见）</option></select></label>
+        <label>答案变体轮换
+          <select id="set_rotate_variants"><option value="true">开启（防雷同）</option><option value="false">关闭</option></select></label>
+        <label>缺答案时自动作答
+          <select id="set_auto_answer_new"><option value="true">开启（需配 LLM）</option><option value="false">关闭</option></select></label>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="primary" id="btnSaveRun">保存</button></div>
+    </div>
+    <div class="card">
+      <h3>数据导出</h3>
+      <div class="row">
+        <button onclick="download('/api/export/answers')">导出答案</button>
+        <button onclick="download('/api/export/bank')">导出题库</button>
+        <button onclick="download('/api/export/submissions')">导出提交记录</button>
+      </div>
+      <div class="note warn" style="margin-top:12px">
+        导出的是 JSON，可以备份或搬到别的机器。
+        账号登录态在 <span class="mono">profiles/</span> 目录，要整个文件夹一起搬。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>实时日志
+      <span class="row" style="gap:6px">
+        <label style="display:flex;align-items:center;gap:5px;font-size:12.3px;cursor:pointer;margin:0">
+          <input type="checkbox" id="logAuto" checked style="width:auto;margin:0"> 自动滚动
+        </label>
+        <button class="sm" id="btnClearLog">清屏</button>
+      </span>
+    </h3>
+    <div id="log"><div class="empty">等待日志…</div></div>
+  </div>
+</div>
+
+<div class="modal" id="qrModal"><div class="box">
+  <h3 style="margin:0 0 6px" id="qrTitle">用微信扫码登录</h3>
+  <div class="muted" id="qrSub" style="margin-bottom:12px">
+    二维码每 4 秒刷新截图，不会 reload 让码失效。
+  </div>
+  <div id="qrLoading" style="padding:40px 0;text-align:center">
+    <span class="spin" style="width:22px;height:22px;border-width:3px"></span>
+    <div class="muted" style="margin-top:12px">正在生成二维码…</div>
+  </div>
+  <div id="qrStage" class="hide"><img id="qrImg" alt="二维码"></div>
+  <div id="qrDone" class="hide" style="text-align:center;padding:24px 0">
+    <div style="font-size:38px">✅</div>
+    <div style="font-size:17px;font-weight:650;margin-top:8px" id="qrWho">已登录</div>
+    <div class="muted" id="qrNext" style="margin-top:5px">正在建档…</div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button id="btnQrClose">关闭</button>
+    <span class="muted" id="qrTip"></span>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = t => t ? new Date(t*1000).toLocaleString('zh-CN',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+
+async function api(path, opt) {
+  const init = opt ? {headers:{'Content-Type':'application/json'}, ...opt} : undefined;
+  const r = await fetch(path, init);
+  const text = await r.text();
+  let body;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!r.ok) {
+    let msg = (body && body.detail) ? body.detail : (typeof body === 'string' ? body : ('HTTP ' + r.status));
+    throw new Error(msg);
+  }
+  return body;
+}
+const post = (p, b) => api(p, {method:'POST', body: JSON.stringify(b || {})});
+
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 't ' + (kind || '');
+  el.textContent = msg;
+  $('#toast').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3000);
+}
+function ok(m){ toast(m, 'ok'); } function err(m){ toast(m, 'err'); }
+
+window.download = (url) => {
+  const a = document.createElement('a');
+  a.href = url; a.download = '';
+  document.body.appendChild(a); a.click(); a.remove();
+  ok('已开始下载');
+};
+
+let settings = {};
+let logCount = 0;
+
+function logLine(ev) {
+  const box = $('#log');
+  if (logCount === 0) box.innerHTML = '';
+  logCount++;
+  const el = document.createElement('div');
+  const lv = ev.level === 'error' ? 'error' : (ev.level === 'warn' ? 'warn' :
+    (['submitted','login_ok','run_finished','answer_generated','cycle_done','scheduler_start'].includes(ev.event) ? 'ok' : ''));
+  el.className = lv;
+  const t = ev.created_at ? new Date(ev.created_at*1000).toLocaleTimeString('zh-CN',{hour12:false}) : '';
+  el.innerHTML = '<span class="t">' + t + '</span> <span class="ev">' + esc(ev.event) + '</span> ' + esc((ev.detail||'').slice(0,300));
+  box.appendChild(el);
+  while (box.children.length > 400) box.removeChild(box.firstChild);
+  const auto = $('#logAuto');
+  if (auto && auto.checked) box.scrollTop = box.scrollHeight;
+}
+
+async function loadOverview() {
+  let d;
+  try { d = await api('/api/overview'); } catch(e) { return; }
+  $('#sAcc').textContent = d.stats.accounts;
+  const active = d.accounts.filter(a => a.status === 'active').length;
+  $('#sAccHint').textContent = active + ' 个在线';
+  const st = d.stats.by_status || {};
+  $('#sSubOk').textContent = st.submitted || 0;
+  $('#sSubHint').textContent = st.already ? (st.already + ' 份已交过') : '—';
+  const bk = d.bank_stats || {};
+  $('#sBank').textContent = bk.total || 0;
+  $('#sBankHint').textContent = bk.by_kind ? ('多选 ' + (bk.by_kind.multi||0) + ' · 判断 ' + (bk.by_kind.judge||0)) : '—';
+  $('#sPend').textContent = (d.pending_answers || []).length;
+  const run = d.scheduler_running;
+  $('#schedPill').className = 'status-pill ' + (run ? 'on' : 'off');
+  $('#schedText').textContent = run ? '调度器运行中' : '调度器已停';
+  const btn = $('#btnSchedToggle');
+  btn.dataset.on = run ? '1' : '0';
+  btn.textContent = run ? '暂停常驻' : '启动常驻';
+  const lr = d.llm_ready;
+  $('#llmPill').className = 'status-pill ' + (lr ? 'on' : 'off');
+  $('#llmText').textContent = lr ? ('模型 ' + (d.settings.llm_model || '')) : '大模型未配';
+  settings = d.settings || {};
+  window._ov = d;
+  renderPending(d);
+  renderPoolHealth(d.pool_health);
+  renderAccounts(d.accounts);
+  fillLLMBadge();
+}
+
+function renderAccounts(list) {
+  $('#accCount').textContent = list.length ? list.length + ' 个' : '';
+  $('#accBody').innerHTML = list.map(a => {
+    const cls = a.status === 'active' ? 'ok' : (a.status === 'expired' ? 'err' : 'warn');
+    const txt = a.status === 'active' ? '托管中' : (a.status === 'expired' ? '登录过期' : '已暂停');
+    return '<tr>' +
+      '<td><b>' + esc(a.name) + '</b></td>' +
+      '<td><span class="tag ' + cls + '">' + txt + '</span></td>' +
+      '<td class="mono" title="平台清单 ' + a.list_total + ' 条，已完成 ' + a.list_completed +
+        '；本项目经手 ' + a.forms_done + ' 个">' +
+        (a.list_total ? (a.list_completed + '/' + a.list_total) : '—') +
+        (a.list_todo ? ' <span class="tag warn">缺' + a.list_todo + '</span>' : '') +
+      '</td>' +
+      '<td class="muted">' + fmt(a.last_scan_at) + '</td>' +
+      '<td class="acts">' +
+        '<button class="sm" onclick="doScan(' + a.id + ',this)">立即刷</button>' +
+        '<button class="sm" onclick="doLogin(' + a.id + ')">重扫码</button>' +
+        '<button class="sm" onclick="toggleAcc(' + a.id + ',\'' + (a.status === 'paused' ? 'active' : 'paused') + '\')">' +
+          (a.status === 'paused' ? '恢复' : '暂停') + '</button>' +
+        '<button class="sm danger" onclick="delAcc(' + a.id + ',\'' + esc(a.name) + '\')">删</button>' +
+      '</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="muted" style="padding:22px;text-align:center">还没有账号，点上方「扫码加一个账号」</td></tr>';
+}
+
+function renderPending(d) {
+  const box = $('#pendingBody');
+  const list = d.pending_answers || [];
+  if (!list.length) {
+    box.innerHTML = '<div class="note ok">全部表单都有答案，可以放心托管。</div>';
+    return;
+  }
+  box.innerHTML =
+    '<div style="margin-bottom:10px">' + list.map(f =>
+      '<span class="tag warn" style="margin:0 6px 6px 0">' + esc(f.id) + ' ' + esc((f.title||'').slice(0,24)) + '</span>'
+    ).join('') + '</div>' +
+    '<div class="row">' +
+      '<button class="sm primary" onclick="genAll(this)">全部生成</button>' +
+      '<span class="muted">' + (d.llm_ready ? '已配大模型，可以直接生成' : '未配大模型，先去「大模型」页配置') + '</span>' +
+    '</div>';
+}
+
+window.genAll = async (btn) => {
+  const list = (window._ov && window._ov.pending_answers) || [];
+  if (!list.length) return;
+  if (!confirm('给 ' + list.length + ' 份表单生成答案？\n生成后会直接用于提交，平台不可撤回。')) return;
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 生成中'; }
+  let done = 0;
+  for (const f of list) {
+    try { await post('/api/generate/' + f.id); done++; } catch(e) { err(f.id + ': ' + e.message); }
+  }
+  ok('完成 ' + done + '/' + list.length);
+  if (btn) btn.disabled = false;
+  loadOverview(); loadForms();
+};
+
+async function loadForms() {
+  let d;
+  try { d = await api('/api/forms'); } catch(e) { return err(e.message); }
+  $('#formCount').textContent = d.length + ' 份';
+  const kindCN = {practice:'练习', homework:'作业', notice:'通知', unknown:'未知'};
+  $('#formBody').innerHTML = d.map(f => {
+    const ans = f.answers && f.answers.length
+      ? f.answers.slice(0,3).map(v => '<span class="tag ok">' + esc(v) + '</span>').join(' ')
+        + (f.answers.length > 3 ? ' <span class="tag plain">+' + (f.answers.length-3) + '</span>' : '')
+      : '<span class="tag warn">缺答案</span>';
+    return '<tr>' +
+      '<td class="mono muted">' + f.id + '</td>' +
+      '<td>' + esc((f.clean_title || f.title || '').slice(0,64)) + '</td>' +
+      '<td><span class="tag ' + (f.kind === 'practice' ? 'blue' : '') + '">' + (kindCN[f.kind] || f.kind) + '</span></td>' +
+      '<td class="mono muted">' + (f.field_count ?? '—') + '</td>' +
+      '<td>' + ans + '</td>' +
+      '<td><button class="sm" onclick="genAns(\'' + f.id + '\',this)">生成</button></td>' +
+      '</tr>';
+  }).join('') || '<tr><td colspan="6" class="muted" style="padding:22px;text-align:center">无数据</td></tr>';
+}
+
+window.genAns = async (fid, btn) => {
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try {
+    const r = await post('/api/generate/' + fid);
+    const x = r.result || {};
+    ok('已生成 ' + fid + '：复用 ' + (x.reused||0) + ' 题，新生成 ' + (x.generated||0) + ' 题' + (x.failed ? '，失败 ' + x.failed : ''));
+    loadForms(); loadOverview();
+  } catch(e) { err('生成失败：' + e.message); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '生成'; } }
+};
+
+let subCache = [];
+let subLatestOnly = true;
+async function loadSubs(force) {
+  if (force !== undefined) subLatestOnly = force;
+  const el = $('#subLatest');
+  if (el) subLatestOnly = el.checked;
+  try {
+    subCache = await api('/api/submissions?limit=800&latest_only=' + (subLatestOnly ? 'true' : 'false'));
+  } catch(e) { return err(e.message); }
+  renderSubs();
+}
+function renderSubs() {
+  const kw = ($('#subKw').value || '').trim().toLowerCase();
+  const st = $('#subStatus').value;
+  let rows = subCache;
+  if (kw) rows = rows.filter(s => (s.account_name||'').toLowerCase().includes(kw) || String(s.form_id).includes(kw));
+  if (st) rows = rows.filter(s => s.status === st);
+  $('#subCount').textContent = rows.length + ' 条';
+  const cls = s => (s === 'submitted' || s === 'already') ? 'ok' : ((s === 'failed' || s === 'fill_failed') ? 'err' : 'warn');
+  $('#subBody').innerHTML = rows.slice(0, 400).map(s =>
+    '<tr>' +
+      '<td class="muted mono">' + fmt(s.created_at) + '</td>' +
+      '<td>' + esc(s.account_name || '') + '</td>' +
+      '<td class="mono muted">' + s.form_id + '</td>' +
+      '<td><span class="tag ' + cls(s.status) + '">' + esc(s.status) + '</span></td>' +
+      '<td class="mono">' + (s.count ?? '—') + '</td>' +
+      '<td class="muted">' + esc(s.variant || '') + '</td>' +
+    '</tr>').join('') || '<tr><td colspan="6" class="muted" style="padding:22px;text-align:center">没有匹配记录</td></tr>';
+}
+
+const KIND_CN = {single:'单选', multi:'多选', blank:'填空', judge:'判断', short:'简答', essay:'论述'};
+async function loadBank() {
+  const q = new URLSearchParams();
+  const kw = $('#bankKw').value.trim(), kind = $('#bankKind').value;
+  if (kw) q.set('kw', kw);
+  if (kind) q.set('kind', kind);
+  let d;
+  try { d = await api('/api/bank?' + q.toString() + '&limit=300'); } catch(e) { return err(e.message); }
+  const st = d.stats, bk = st.by_kind || {};
+  $('#bTotal').textContent = st.total;
+  $('#bSingle').textContent = bk.single || 0;
+  $('#bMulti').textContent = bk.multi || 0;
+  $('#bBlank').textContent = bk.blank || 0;
+  $('#bJudge').textContent = bk.judge || 0;
+  $('#bShort').textContent = bk.short || 0;
+  $('#bEssay').textContent = bk.essay || 0;
+  $('#bankBody').innerHTML = d.items.map(r => {
+    const ans = r.answer || '';
+    const long = ans.length > 80;
+    const shown = esc(long ? ans.slice(0,80) + '…' : ans);
+    const badge = r.verified ? '<span class="tag ok">已核</span>'
+      : (r.source === 'import' ? '<span class="tag blue">存量</span>' : '<span class="tag plain">LLM</span>');
+    return '<tr>' +
+      '<td><span class="tag">' + (KIND_CN[r.kind] || r.kind) + '</span></td>' +
+      '<td title="' + esc(r.raw_title || r.stem) + '">' + esc((r.stem||'').slice(0,72)) + ' ' + badge + '</td>' +
+      '<td class="mono">' + shown + '</td>' +
+      '<td class="mono muted">' + (r.hits || 0) + '</td>' +
+      '<td><button class="sm" onclick="editBank(\'' + r.qhash + '\')">改</button></td>' +
+      '</tr>';
+  }).join('') || '<tr><td colspan="5" class="muted" style="padding:22px;text-align:center">没有匹配的题目</td></tr>';
+}
+
+window.editBank = async (qhash) => {
+  const cur = prompt('输入新答案\n（选择题填字母如 ABD，判断题填 正确/错误）');
+  if (cur === null) return;
+  try {
+    await post('/api/bank/' + qhash, {answer: cur.trim()});
+    ok('已保存，之后优先用这个答案');
+    loadBank();
+  } catch(e) { err('保存失败：' + e.message); }
+};
+
+function fillLLMBadge() {
+  const ready = !!(settings.llm_base && settings.llm_model);
+  const b = $('#llmBadge');
+  if (b) {
+    b.textContent = ready ? ('已配置 · ' + settings.llm_model) : '未配置';
+    b.className = 'tag ' + (ready ? 'ok' : 'warn');
+  }
+}
+
+function fillSettings() {
+  const map = ['llm_base','llm_model','llm_key','llm_timeout_sec','llm_retries','llm_use_bank','llm_concurrency',
+               'scan_interval_min','max_forms_per_run','verify_tries','headless',
+               'rotate_variants','auto_answer_new'];
+  for (const k of map) {
+    const el = $('#set_' + k);
+    if (!el) continue;
+    let v = settings[k];
+    if (typeof v === 'boolean') v = String(v);
+    el.value = (v === undefined || v === null) ? '' : v;
+  }
+  fillLLMBadge();
+  loadUsage();
+}
+
+async function loadUsage() {
+  try {
+    const u = await api('/api/usage');
+    $('#uReused').textContent = u.questions_reused;
+    $('#uGen').textContent = u.questions_generated;
+    $('#uRate').textContent = u.cache_hit_rate + '%';
+    $('#uFail').textContent = u.questions_failed;
+    $('#uBar').style.width = Math.min(100, u.cache_hit_rate) + '%';
+  } catch(e) {}
+}
+
+$('#btnToggleKey').onclick = () => {
+  const el = $('#set_llm_key');
+  el.type = el.type === 'password' ? 'text' : 'password';
+};
+
+$('#btnFetchModels').onclick = async (ev) => {
+  const btn = ev.target;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try {
+    await post('/api/settings', collected(['llm_base','llm_key']));
+    const r = await api('/api/llm/models');
+    const box = $('#modelList');
+    box.classList.remove('hide');
+    if (!r.ok) { box.innerHTML = '<span class="tag err">拉取失败</span> <span class="muted">' + esc(r.error||'') + '</span>'; }
+    else if (!r.models.length) { box.innerHTML = '<span class="muted">接口没返回模型列表，手填模型名即可</span>'; }
+    else {
+      box.innerHTML = '<span class="muted" style="width:100%">点一下就填入（共 ' + r.models.length + ' 个，只显示前 60）</span>' +
+        r.models.slice(0,60).map(m =>
+          '<button class="sm" onclick="pickModel(\'' + esc(m) + '\')" style="font-family:ui-monospace,monospace;font-size:11.5px">' + esc(m) + '</button>'
+        ).join('');
+    }
+  } catch(e) { err('拉取失败：' + e.message); }
+  finally { btn.disabled = false; btn.textContent = '拉取'; }
+};
+window.pickModel = (m) => { $('#set_llm_model').value = m; ok('已选择 ' + m); };
+
+function collected(keys) {
+  const out = {};
+  const all = keys || ['llm_base','llm_model','llm_key','llm_timeout_sec','llm_retries','llm_use_bank','llm_concurrency',
+                       'scan_interval_min','max_forms_per_run','verify_tries','headless',
+                       'rotate_variants','auto_answer_new'];
+  for (const k of all) {
+    const el = $('#set_' + k);
+    if (!el) continue;
+    let v = el.value;
+    if (v === 'true') v = true; else if (v === 'false') v = false;
+    else if (el.type === 'number') v = v === '' ? undefined : Number(v);
+    if (v === undefined) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
+$('#btnTestLLM').onclick = async () => {
+  const btn = $('#btnTestLLM'), msg = $('#llmTestMsg');
+  btn.disabled = true;
+  msg.innerHTML = '<span class="spin"></span> 测试中…';
+  try {
+    const r = await post('/api/llm/test', collected(['llm_base','llm_model','llm_key']));
+    msg.innerHTML = r.ok
+      ? '<span class="tag ok">连接成功</span> <span class="muted">' + esc(r.reply || '') + '</span>'
+      : '<span class="tag err">失败</span> <span class="muted">' + esc((r.error||'').slice(0,160)) + '</span>';
+  } catch(e) {
+    msg.innerHTML = '<span class="tag err">失败</span> <span class="muted">' + esc(e.message) + '</span>';
+  } finally { btn.disabled = false; }
+};
+
+$('#btnSaveLLM').onclick = async () => {
+  try {
+    settings = await post('/api/settings', collected(['llm_base','llm_model','llm_key','llm_timeout_sec','llm_retries','llm_use_bank','llm_concurrency']));
+    ok('大模型配置已保存');
+    loadOverview(); fillLLMBadge();
+  } catch(e) { err('保存失败：' + e.message); }
+};
+
+$('#btnTryLLM').onclick = async () => {
+  const btn = $('#btnTryLLM'), msg = $('#tryMsg'), out = $('#tryOut');
+  btn.disabled = true; msg.innerHTML = '<span class="spin"></span> 试答中…';
+  try {
+    const payload = collected(['llm_base','llm_model','llm_key']);
+    const q = $('#tryQ').value.trim();
+    if (q) payload.question = q;
+    const k = $('#tryKind').value;
+    if (k) payload.kind = k;
+    const r = await post('/api/llm/try', payload);
+    out.classList.remove('hide');
+    if (r.ok) {
+      msg.innerHTML = '<span class="tag ok">成功</span> <span class="muted">' + r.elapsed + 's</span>';
+      out.innerHTML = '<div class="note ok" style="margin-bottom:9px"><b>题型：</b>' + (KIND_CN[r.kind]||r.kind) +
+        '<br><b>答案：</b>' + esc(r.answer) + '</div>' +
+        '<div class="muted mono" style="font-size:12px;white-space:pre-wrap;word-break:break-word">原始输出：' + esc(r.raw) + '</div>';
+    } else {
+      msg.innerHTML = '<span class="tag err">失败</span> <span class="muted">' + esc((r.error||'').slice(0,200)) + '</span>';
+      out.classList.add('hide');
+    }
+  } catch(e) { msg.innerHTML = '<span class="tag err">失败</span> ' + esc(e.message); }
+  finally { btn.disabled = false; }
+};
+
+$('#btnGenBatch').onclick = async () => {
+  if (!confirm('开始生成？会逐题调用大模型，题目多时较慢。')) return;
+  const btn = $('#btnGenBatch'), msg = $('#genMsg'), log = $('#genLog');
+  btn.disabled = true; msg.innerHTML = '<span class="spin"></span> 生成中…'; log.innerHTML = '';
+  try {
+    const r = await post('/api/generate_batch', {only_missing: true});
+    log.innerHTML = '<div class="note info mono" style="font-size:12px;white-space:pre-wrap">' +
+      r.results.map(x => x.form_id + '  ' + x.status + (x.status === 'ok'
+        ? '  复用' + x.reused + ' 生成' + x.generated + ' 失败' + x.failed + '/' + x.total
+        : '  ' + (x.detail||''))).join('\n') + '</div>';
+    msg.innerHTML = '<span class="tag ok">完成 ' + r.done + ' 份</span>';
+    loadOverview(); loadBank(); loadUsage();
+  } catch(e) {
+    msg.innerHTML = '<span class="tag err">失败</span> ' + esc(e.message);
+  } finally { btn.disabled = false; }
+};
+
+function openModal(title, sub) {
+  $('#qrTitle').textContent = title;
+  $('#qrSub').textContent = sub;
+  $('#qrModal').classList.add('show');
+  $('#qrStage').classList.add('hide');
+  $('#qrLoading').classList.remove('hide');
+  $('#qrDone').classList.add('hide');
+  $('#qrTip').textContent = '';
+}
+function closeModal() {
+  $('#qrModal').classList.remove('show');
+  clearInterval(window._qrTimer);
+  clearInterval(window._pollTimer);
+  // 让所有在途请求作废并中断，避免关掉后还收到旧响应去改界面
+  window._scanSeq = (window._scanSeq || 0) + 1;
+  if (window._scanAbort) {
+    try { window._scanAbort.abort(); } catch(e) {}
+    window._scanAbort = null;
+  }
+}
+$('#btnQrClose').onclick = closeModal;
+$('#qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') closeModal(); });
+
+window.doLogin = async (id) => {
+  const sid = ++window._scanSeq || (window._scanSeq = 1);
+  window._scanAbort = new AbortController();
+  openModal('重新扫码登录', '扫码后覆盖这个账号的登录态，历史进度不受影响。');
+  $('#qrTip').innerHTML = '<span class="spin"></span> 正在打开浏览器…';
+
+  try {
+    const r = await post('/api/accounts/' + id + '/login');
+    $('#qrTip').textContent = r.msg || '';
+  } catch(e) {
+    $('#qrTip').textContent = '失败：' + e.message;
+    return;
+  }
+  if (sid !== window._scanSeq) return;
+
+  let last = -1;
+  async function tick() {
+    if (sid !== window._scanSeq) return;
+    try {
+      const resp = await fetch('/api/login_shot/' + id + '?t=' + Date.now(),
+                               {signal: window._scanAbort.signal});
+      if (resp.ok) {
+        const blob = await resp.blob();
+        if (sid !== window._scanSeq) return;
+        const u = URL.createObjectURL(blob);
+        const prev = $('#qrImg').src;
+        $('#qrImg').src = u;
+        $('#qrImg').onload = () => { if (prev.startsWith('blob:')) URL.revokeObjectURL(prev); };
+        $('#qrStage').classList.remove('hide');
+        $('#qrLoading').classList.add('hide');
+      }
+    } catch(e) {}
+    if (sid === window._scanSeq) setTimeout(tick, 4000);
+  }
+  setTimeout(tick, 800);
+};
+
+async function scanNew() {
+  // 每次扫码分配一个自增序号，代理旧会话的迟到响应
+  const sid = ++window._scanSeq || (window._scanSeq = 1);
+  window._scanAbort = new AbortController();
+
+  openModal('用微信扫码登录', '正在准备二维码…');
+  $('#qrImg').removeAttribute('src');
+  $('#qrStage').classList.add('hide');
+  $('#qrLoading').classList.remove('hide');
+  $('#qrTip').innerHTML = '<span class="spin"></span> 正在打开浏览器…';
+
+  let token;
+  try {
+    const r = await post('/api/accounts/scan_new');
+    token = r.token;
+  } catch(e) {
+    $('#qrTip').textContent = '失败：' + e.message;
+    $('#qrLoading').classList.add('hide');
+    return;
+  }
+  if (sid !== window._scanSeq) return;   // 期间又开了新会话，这次作废
+
+  let shotVersion = -1;
+  let loadedVersion = -1;      // 已经拿到图的那个版本
+  let hasImage = false;        // 是否已经显示过图
+  let stopped = false;
+  const alive = () => !stopped && sid === window._scanSeq;
+
+  // 图：只在版本变化时重新拉，没变直接跳过（不会闪烁）
+  async function refreshShot() {
+    if (!alive() || shotVersion < 0) return;
+    if (hasImage && shotVersion === loadedVersion) return;
+    // 关键：还没拿到过图时不能带 v 参数 ——
+    // 带 v 且版本相同服务端会回 304，而浏览器手里没有任何图，界面就一直空白。
+    const url = '/api/scan_new/' + token + '/shot' + (hasImage ? ('?v=' + shotVersion) : '');
+    try {
+      const resp = await fetch(url, {signal: window._scanAbort.signal});
+      if (resp.status === 304) return;
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      if (!alive()) return;
+      const objUrl = URL.createObjectURL(blob);
+      const old = $('#qrImg').src;
+      $('#qrImg').src = objUrl;
+      $('#qrImg').onload = () => { if (old.startsWith('blob:')) URL.revokeObjectURL(old); };
+      $('#qrStage').classList.remove('hide');
+      $('#qrLoading').classList.add('hide');
+      hasImage = true;
+      loadedVersion = shotVersion;
+    } catch(e) { /* abort 或网络抖动，下一轮再来 */ }
+  }
+
+  // 状态：上一请求结束后才排下一次，绝不重叠
+  async function poll() {
+    if (!alive()) return;
+    let st = null;
+    try {
+      st = await api('/api/scan_new/' + token, {signal: window._scanAbort.signal});
+    } catch(e) {
+      if (!alive()) return;
+      setTimeout(poll, 1200);
+      return;
+    }
+    if (!alive()) return;               // 迟到的响应，丢弃
+
+    if (st.state === 'starting' || st.state === 'waiting_qr') {
+      $('#qrTip').textContent = st.state === 'starting' ? '正在打开浏览器…' : '等待扫码…';
+      if (st.version > 0 && st.version !== shotVersion) {
+        shotVersion = st.version;
+        refreshShot();
+      }
+      // 活跃扫码阶段用 500ms 探状态，图片另有版本判断不会重复拉
+      setTimeout(poll, 500);
+      return;
+    }
+
+    if (['logged_in','added','done'].includes(st.state)) {
+      stopped = true;
+      $('#qrStage').classList.add('hide');
+      $('#qrLoading').classList.add('hide');
+      $('#qrDone').classList.remove('hide');
+      $('#qrWho').textContent = (st.name || '') + ' 已登录';
+      $('#qrSub').textContent = '登录态已写入独立 profile，之后不需要再扫。';
+      $('#qrNext').textContent = st.state === 'done' ? '建档完成，已加入托管队列' : '正在建档并开刷…';
+      loadOverview(); loadSubs();
+      if (st.state === 'done') setTimeout(() => { if (alive()) closeModal(); }, 2200);
+      else setTimeout(poll, 800);       // 还没 done，继续等
+      return;
+    }
+
+    if (['failed','error','cancelled'].includes(st.state)) {
+      stopped = true;
+      $('#qrTip').textContent = '扫码未完成：' + (st.name || '超时') + '，可以关掉重来';
+      return;
+    }
+    setTimeout(poll, 1000);
+  }
+
+  poll();
+}
+window.scanNew = scanNew;
+
+window.doScan = async (id, btn) => {
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try {
+    await post('/api/scan/' + id);
+    ok('巡检完成');
+  } catch(e) {
+    // 409 = 该账号正在被跑（调度器或另一个窗口），不是错误
+    if (String(e.message).includes('正在处理中')) {
+      toast(e.message, '');
+    } else {
+      err('巡检失败：' + e.message);
+    }
+  } finally { loadOverview(); loadSubs(); }
+};
+window.toggleAcc = async (id, st) => {
+  try { await post('/api/accounts/' + id + '/status', {status: st}); ok(st === 'paused' ? '已暂停' : '已恢复'); }
+  catch(e) { err(e.message); }
+  loadOverview();
+};
+window.delAcc = async (id, name) => {
+  if (!confirm('删除账号「' + name + '」？\n只移除托管记录，浏览器 profile 仍保留在磁盘上。')) return;
+  try { await api('/api/accounts/' + id, {method:'DELETE'}); ok('已删除'); }
+  catch(e) { err(e.message); }
+  loadOverview();
+};
+
+$('#btnScanNew').onclick = scanNew;
+$('#btnScanNew2').onclick = scanNew;
+$('#btnRunAll').onclick = async (ev) => {
+  const b = ev.target;
+  b.disabled = true; b.innerHTML = '<span class="spin"></span> 巡检中';
+  try { await post('/api/run_all', {concurrency: 2}); ok('巡检完成'); }
+  catch(e) { err('巡检失败：' + e.message); }
+  finally { b.disabled = false; b.textContent = '巡检一轮'; loadOverview(); loadSubs(); }
+};
+$('#btnSchedToggle').onclick = async (ev) => {
+  const b = ev.target;
+  const on = b.dataset.on === '1';
+  b.disabled = true;
+  try {
+    if (on) { await post('/api/scheduler/stop'); ok('常驻已暂停'); }
+    else { await post('/api/scheduler/start', {concurrency: 2}); ok('常驻已启动'); }
+  } catch(e) { err(e.message); }
+  finally { b.disabled = false; loadOverview(); }
+};
+
+$('#btnAddAcc').onclick = async () => {
+  const name = $('#newName').value.trim();
+  if (!name) return err('请填姓名');
+  try {
+    await post('/api/accounts', {name});
+    $('#newName').value = '';
+    ok('已添加 ' + name);
+    loadOverview();
+  } catch(e) { err(e.message); }
+};
+$('#btnImport').onclick = async () => {
+  if (!confirm('导入旧项目档案？会重新读 answers 目录和清单。')) return;
+  try { await post('/api/import'); ok('导入完成'); }
+  catch(e) { err(e.message); }
+  loadOverview(); loadForms();
+};
+$('#btnSaveRun').onclick = async () => {
+  try {
+    settings = await post('/api/settings', collected(['scan_interval_min','max_forms_per_run',
+      'verify_tries','headless','rotate_variants','auto_answer_new']));
+    ok('运行参数已保存');
+  } catch(e) { err('保存失败：' + e.message); }
+};
+$('#btnClearLog').onclick = () => { $('#log').innerHTML = '<div class="empty">已清屏</div>'; logCount = 0; };
+$('#btnBankSearch').onclick = loadBank;
+$('#bankKw').addEventListener('keydown', e => { if (e.key === 'Enter') loadBank(); });
+$('#subKw').addEventListener('input', renderSubs);
+$('#subStatus').addEventListener('change', renderSubs);
+$('#subLatest').addEventListener('change', () => loadSubs());
+
+let poolCurrent = "";
+
+function renderPoolHealth(h) {
+  const box = $('#poolAlert');
+  if (!box) return;
+  if (!h || !h.thin_count) { box.classList.add('hide'); return; }
+  box.classList.remove('hide');
+  const tip = '的答案套数少于在跑的 ' + h.accounts_active + ' 个账号，当前最少 ' + h.min_variants + ' 套，建议补到 ' + h.target + ' 套';
+  $('#poolAlertBody').innerHTML =
+    '<div><b>' + h.thin_count + ' 道题</b>' + tip + '</div>' +
+    '<div class="muted" style="margin-top:6px">影响：会有多个账号提交同一段文字，老师可能发现雷同</div>';
+}
+
+$('#btnRebalance').onclick = async (ev) => {
+  const b = ev.target;
+  if (!confirm('按当前账号数把每道主观题的答案补齐？\n会调用大模型，题目多时较慢。')) return;
+  b.disabled = true;
+  b.innerHTML = '<span class="spin"></span> 补齐中';
+  $('#rebalanceMsg').textContent = '正在补齐，可能需要几分钟…';
+  try {
+    const r = await post('/api/pool/rebalance', {});
+    $('#rebalanceMsg').textContent = '补齐 ' + r.filled + ' 道题，新增 ' + r.added + ' 条答案';
+    ok('补齐完成');
+    loadOverview(); loadPool();
+  } catch(e) {
+    $('#rebalanceMsg').textContent = '失败：' + e.message;
+  } finally {
+    b.disabled = false;
+    b.textContent = '按账号数补齐';
+  }
+};
+
+async function loadPool() {
+  const q = new URLSearchParams();
+  const kwEl = $('#poolKw');
+  if (kwEl && kwEl.value.trim()) q.set('kw', kwEl.value.trim());
+  const weakEl = $('#poolWeak');
+  if (weakEl && weakEl.checked) q.set('weak', 'true');
+  let d;
+  try { d = await api('/api/pool?' + q.toString()); } catch(e) { return err(e.message); }
+  const st = d.stats || {};
+  $('#pQ').textContent = st.questions ?? 0;
+  $('#pA').textContent = st.answers ?? 0;
+  $('#pV').textContent = st.with_variants ?? 0;
+  $('#pAvg').textContent = st.avg_per_question ?? 0;
+  $('#pTh').textContent = d.threshold ?? '0.55';
+  $('#poolBody').innerHTML = (d.items || []).map(x => {
+    const bad = x.c < 3;
+    return '<tr>' +
+      '<td title="' + esc(x.title) + '">' + esc((x.title || '').slice(0,64)) + '</td>' +
+      '<td><span class="tag ' + (bad ? 'warn' : 'ok') + '">' + x.c + ' 套</span></td>' +
+      '<td class="acts"><button class="sm" onclick="openPool(\'' + x.qhash + '\')">查看/编辑</button></td>' +
+      '</tr>';
+  }).join('') || '<tr><td colspan="3" class="muted" style="padding:20px;text-align:center">没有数据</td></tr>';
+}
+
+window.openPool = async (qhash) => {
+  poolCurrent = qhash;
+  $('#poolModal').classList.add('show');
+  $('#poolMsg').textContent = '';
+  await renderPoolDetail(qhash);
+};
+
+async function renderPoolDetail(qhash) {
+  try {
+    const d = await api('/api/pool?qhash=' + qhash);
+    $('#poolTitle').textContent = '答案池（' + d.count + ' 套）';
+    $('#poolDetail').innerHTML = (d.items || []).map((it, n) =>
+      '<div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:9px">' +
+        '<div class="row" style="justify-content:space-between;margin-bottom:5px">' +
+          '<span class="tag">第 ' + (n+1) + ' 套</span>' +
+          '<span class="row" style="gap:6px">' +
+            '<span class="tag plain">' + esc(it.source) + '</span>' +
+            '<span class="muted">用过 ' + (it.used_by||0) + ' 次</span>' +
+            '<button class="sm danger" onclick="delPoolItem(' + it.id + ')">删</button>' +
+          '</span>' +
+        '</div>' +
+        '<div style="font-size:13px;line-height:1.8;white-space:pre-wrap">' + esc(it.text) + '</div>' +
+        (it.assignees ? '<div class="muted" style="margin-top:6px">已分配: ' + esc(it.assignees) + '</div>' : '') +
+      '</div>'
+    ).join('') || '<div class="muted">池子是空的</div>';
+  } catch(e) { $('#poolDetail').innerHTML = '<div class="note warn">' + esc(e.message) + '</div>'; }
+}
+
+window.delPoolItem = async (pid) => {
+  if (!confirm('删除这一套答案？')) return;
+  try { await api('/api/pool/item/' + pid, {method:'DELETE'}); ok('已删除'); }
+  catch(e) { err(e.message); }
+  renderPoolDetail(poolCurrent); loadPool();
+};
+
+$('#btnPoolSearch').onclick = loadPool;
+$('#poolKw').addEventListener('keydown', e => { if (e.key === 'Enter') loadPool(); });
+$('#poolWeak').addEventListener('change', loadPool);
+$('#btnPoolClose').onclick = () => $('#poolModal').classList.remove('show');
+$('#poolModal').addEventListener('click', e => {
+  if (e.target.id === 'poolModal') $('#poolModal').classList.remove('show');
+});
+
+$('#btnPoolAdd').onclick = async () => {
+  const t = prompt('粘贴一套新的答案（至少 30 字，会做雷同校验）');
+  if (!t) return;
+  try {
+    await post('/api/pool/' + poolCurrent + '/add', {text: t});
+    ok('已加入答案池');
+    renderPoolDetail(poolCurrent); loadPool();
+  } catch(e) { err(e.message); }
+};
+
+$('#btnPoolCheck').onclick = async () => {
+  try {
+    const r = await api('/api/pool/' + poolCurrent + '/check');
+    if (r.ok) {
+      $('#poolMsg').innerHTML = '<span class="tag ok">池内无雷同</span> 共 ' + r.count + ' 套，阈值 ' + r.threshold;
+    } else {
+      $('#poolMsg').innerHTML = '<span class="tag err">发现 ' + r.conflicts.length + ' 对雷同</span> ' +
+        r.conflicts.map(c => c.sim).join(', ');
+    }
+  } catch(e) { err(e.message); }
+};
+
+$('#btnPoolFill').onclick = async (ev) => {
+  const b = ev.target;
+  if (!confirm('给答案池不足的题补答案？\n会逐题调用大模型，题目多时较慢。')) return;
+  b.disabled = true;
+  b.innerHTML = '<span class="spin"></span> 补足中';
+  try {
+    const r = await post('/api/pool/fill', {want: 11});
+    ok('补了 ' + r.filled + ' 道题，新增 ' + r.added + ' 条');
+    loadPool();
+  } catch(e) { err(e.message); }
+  finally { b.disabled = false; b.textContent = '补足答案池'; }
+};
+
+$$('.tabs button').forEach(b => {
+  b.onclick = () => {
+    $$('.tabs button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    $$('[id^="tab-"]').forEach(el => {
+      el.classList.toggle('hide', el.id !== 'tab-' + b.dataset.tab);
+    });
+    const t = b.dataset.tab;
+    if (t === 'forms') loadForms();
+    if (t === 'bank') { loadBank(); loadPool(); }
+    if (t === 'subs') loadSubs();
+    if (t === 'llm' || t === 'set') fillSettings();
+  };
+});
+
+(async function boot() {
+  try {
+    const ev = await api('/api/events?limit=120');
+    ev.reverse().forEach(logLine);
+  } catch(e) {}
+  await loadOverview();
+  setInterval(loadOverview, 15000);
+  try {
+    const es = new EventSource('/api/stream');
+    es.onmessage = e => { try { logLine(JSON.parse(e.data)); } catch(_){} };
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
